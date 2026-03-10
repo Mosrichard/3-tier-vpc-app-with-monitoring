@@ -1,0 +1,53 @@
+name: Build, Scan and Push the image to Docker Hub or ECR ( Docker Hub )
+
+on: 
+  workflow_call:
+    
+jobs:
+  build-scan-push:
+    runs-on: ubuntu-latest
+    steps:
+
+    - name: Checkout the code
+      uses: actions/checkout@v3
+
+    - name: Docker Login
+      uses: docker/login-action@v4
+      with:
+        username: ${{ vars.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+    - name: Build Frontend Image
+      run: | 
+        docker build -t ${{ vars.DOCKERHUB_USERNAME }}/todo-app-frontend:${{ github.sha }} ./frontend
+
+    - name: Build Backend Image
+      run: |
+        docker build -t ${{ vars.DOCKERHUB_USERNAME }}/todo-app-backend:${{ github.sha }} ./backend
+
+
+    - name: Scan Frontend Image
+      uses: aquasecurity/trivy-action@master
+      with:
+        image-ref: ${{ vars.DOCKERHUB_USERNAME }}/todo-app-frontend:${{ github.sha }}
+        format: 'table'
+        exit-code: "0"
+        severity: 'CRITICAL,HIGH'
+        output: 'trivy-results-frontend.txt'
+
+    - name: Scan Backend Image
+      uses: aquasecurity/trivy-action@master
+      with:
+        image-ref: ${{ vars.DOCKERHUB_USERNAME }}/todo-app-backend:${{ github.sha }}
+        format: 'table'
+        exit-code: '0'
+        severity: 'CRITICAL,HIGH'
+        output: 'trivy-results-backend.txt'
+
+    - name: Push Frontend Image
+      run: |
+        docker push ${{ vars.DOCKERHUB_USERNAME }}/todo-app-frontend:${{ github.sha }}
+
+    - name: Push Backend Image
+      run: |
+        docker push ${{ vars.DOCKERHUB_USERNAME }}/todo-app-backend:${{ github.sha }}

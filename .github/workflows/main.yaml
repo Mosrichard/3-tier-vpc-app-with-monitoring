@@ -1,0 +1,35 @@
+name: CICD pipeline for deploying an app in VPC with monitoring.
+
+#on:
+#  push:
+#    branches:
+#      - main
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+
+  terraform:
+    uses: ./.github/workflows/terraform.yaml
+    secrets: inherit
+
+  dependency-scan:
+    uses: ./.github/workflows/dependency-scan.yaml
+    secrets: inherit
+
+  build-scan-push:
+    uses: ./.github/workflows/build-scan-push.yaml
+    secrets: inherit
+    needs: [terraform, dependency-scan]
+
+  deploy-in-ec2:
+    uses: ./.github/workflows/deploy.yaml
+    secrets: inherit
+    needs: [build-scan-push]
+
+  observability:
+    uses: ./.github/workflows/observability.yaml
+    secrets: inherit
+    needs: [deploy-in-ec2]

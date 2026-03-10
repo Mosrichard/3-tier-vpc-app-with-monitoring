@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Task Manager</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 50px auto; padding: 20px; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; margin-bottom: 30px; text-align: center; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        button { padding: 12px 24px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        button:hover { background: #0056b3; }
+        .init-btn { background: #28a745; }
+        .init-btn:hover { background: #218838; }
+        .task { padding: 15px; margin: 10px 0; background: #f8f9fa; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
+        .task span { font-size: 16px; }
+        .delete-btn { background: #dc3545; padding: 8px 16px; }
+        .delete-btn:hover { background: #c82333; }
+        .empty { text-align: center; color: #999; padding: 40px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Task Manager App</h1>
+        <div class="input-group">
+            <input type="text" id="taskInput" placeholder="Enter a new task...">
+            <button onclick="addTask()">Add Task</button>
+            <button class="init-btn" onclick="initDB()">Initialize DB</button>
+        </div>
+        <div id="tasks"></div>
+    </div>
+    <script>
+        function initDB() {
+            fetch('/api/init')
+                .then(r => r.json())
+                .then(d => { 
+                    alert(d.message); 
+                    loadTasks(); 
+                });
+        }
+        
+        function loadTasks() {
+            fetch('/api/tasks')
+                .then(r => r.json())
+                .then(tasks => {
+                    const container = document.getElementById('tasks');
+                    if (tasks.length === 0) {
+                        container.innerHTML = '<div class="empty">No tasks yet. Add one above!</div>';
+                    } else {
+                        container.innerHTML = tasks.map(t => 
+                            `<div class="task">
+                                <span>${t.title}</span>
+                                <button class="delete-btn" onclick="deleteTask(${t.id})">Delete</button>
+                            </div>`
+                        ).join('');
+                    }
+                });
+        }
+        
+        function addTask() {
+            const title = document.getElementById('taskInput').value;
+            if (!title) return alert('Please enter a task');
+            fetch('/api/tasks', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({title})
+            }).then(() => { 
+                document.getElementById('taskInput').value = ''; 
+                loadTasks(); 
+            });
+        }
+        
+        function deleteTask(id) {
+            fetch('/api/tasks/' + id, {method: 'DELETE'})
+                .then(() => loadTasks());
+        }
+        
+        loadTasks();
+    </script>
+</body>
+</html>

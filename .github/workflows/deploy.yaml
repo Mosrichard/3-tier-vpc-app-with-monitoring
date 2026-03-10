@@ -1,0 +1,29 @@
+name: Deploy Containers in Private EC2's
+
+on: 
+  workflow_call:
+
+
+    
+jobs:
+  deploy-in-ec2:
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+    - name: Checkout the code
+      uses: actions/checkout@v3
+
+    - name: Configure AWS OIDC credentials
+      uses: aws-actions/configure-aws-credentials@v6.0.0
+      with:
+        role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+        region: ap-south-1
+
+    - name: Login to Private EC2's
+      
+
+    
